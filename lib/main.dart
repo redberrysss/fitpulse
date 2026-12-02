@@ -14,7 +14,56 @@ class Dashboard extends StatelessWidget{const Dashboard({super.key});@override W
 class Metric extends StatelessWidget{const Metric({super.key,required this.icon,required this.value,required this.label});final IconData icon;final String value,label;@override Widget build(BuildContext c)=>Expanded(child:Card(color:const Color(0xff242725),child:Padding(padding:const EdgeInsets.symmetric(vertical:14),child:Column(children:[Icon(icon,color:Theme.of(c).colorScheme.primary),Text(value,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:18)),Text(label,style:const TextStyle(fontSize:10,color:Colors.white54))]))));}
 class Workouts extends StatelessWidget{const Workouts({super.key});@override Widget build(BuildContext c){final programs=[('Strength','Build full-body power','Strength',Icons.fitness_center),('Run','Intervals for endurance','Run',Icons.directions_run),('Walk','Low-impact daily movement','Walk',Icons.directions_walk)];return Scaffold(floatingActionButton:FloatingActionButton.extended(onPressed:()=>record(c,null),icon:const Icon(Icons.add),label:const Text('Record')),body:ListView(padding:const EdgeInsets.all(20),children:[Text('Train smarter',style:Theme.of(c).textTheme.headlineMedium),const SizedBox(height:5),const Text('Choose a session or build your own routine.'),const SizedBox(height:18),...programs.map((p)=>Card(color:const Color(0xff242725),child:ListTile(onTap:()=>showExercise(c,p.$1,p.$2),leading:CircleAvatar(backgroundColor:Theme.of(c).colorScheme.primary,child:Icon(p.$4,color:Colors.black)),title:Text(p.$1,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(p.$2),trailing:const Icon(Icons.chevron_right)))),const SizedBox(height:20),Text('Recent workouts',style:Theme.of(c).textTheme.titleLarge),...c.watch<FitnessStore>().activities.take(4).map((a)=>ActivityTile(a:a))]));}}
 void showExercise(BuildContext c,String type,String description){showModalBottomSheet(context:c,builder:(x)=>Padding(padding:const EdgeInsets.all(24),child:Wrap(children:[Text('$type session',style:Theme.of(c).textTheme.headlineSmall),const SizedBox(height:10),Text(description),const SizedBox(height:16),const Text('Instructions',style:TextStyle(fontWeight:FontWeight.bold)),const Text('Warm up for 5 minutes. Move with controlled form, breathe steadily, and finish with a gentle cool-down. Adjust intensity to your fitness level.'),const SizedBox(height:20),FilledButton(onPressed:(){Navigator.pop(x);record(c,null,kind:type);},child:const Text('Log this workout'))])));}
-class ActivityLog extends StatelessWidget{const ActivityLog({super.key});@override Widget build(BuildContext c){final s=c.watch<FitnessStore>();return ListView(padding:const EdgeInsets.all(20),children:[Text('Your progress',style:Theme.of(c).textTheme.headlineMedium),const SizedBox(height:6),const Text('All activity is manually recorded.'),const SizedBox(height:18),SizedBox(height:180,child:BarChart(BarChartData(titlesData:const FlTitlesData(show:false),borderData:FlBorderData(show:false),barGroups:List.generate(7,(i){final d=DateTime.now().subtract(Duration(days:6-i));final m=s.activities.where((a)=>DateUtils.isSameDay(a.date,d)).fold(0,(n,a)=>n+a.minutes).toDouble();return BarChartGroupData(x:i,barRods:[BarChartRodData(toY:m,color:Theme.of(c).colorScheme.primary,width:15,borderRadius:BorderRadius.circular(8))]);}))),const SizedBox(height:18),Text('Workout history',style:Theme.of(c).textTheme.titleLarge),if(s.activities.isEmpty)Demo(onLoad:s.demo)else ...s.activities.map((a)=>ActivityTile(a:a))]);}}
+class ActivityLog extends StatelessWidget {
+  const ActivityLog({super.key});
+
+  @override
+  Widget build(BuildContext c) {
+    final s = c.watch<FitnessStore>();
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Text('Your progress', style: Theme.of(c).textTheme.headlineMedium),
+        const SizedBox(height: 6),
+        const Text('All activity is manually recorded.'),
+        const SizedBox(height: 18),
+        SizedBox(
+          height: 180,
+          child: BarChart(
+            BarChartData(
+              titlesData: const FlTitlesData(show: false),
+              borderData: FlBorderData(show: false),
+              barGroups: List.generate(7, (i) {
+                final d = DateTime.now().subtract(Duration(days: 6 - i));
+                final m = s.activities
+                    .where((a) => DateUtils.isSameDay(a.date, d))
+                    .fold(0, (n, a) => n + a.minutes)
+                    .toDouble();
+                return BarChartGroupData(
+                  x: i,
+                  barRods: [
+                    BarChartRodData(
+                      toY: m,
+                      color: Theme.of(c).colorScheme.primary,
+                      width: 15,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ],
+                );
+              }),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text('Workout history', style: Theme.of(c).textTheme.titleLarge),
+        if (s.activities.isEmpty)
+          Demo(onLoad: s.demo)
+        else
+          ...s.activities.map((a) => ActivityTile(a: a)),
+      ],
+    );
+  }
+}
 class ActivityTile extends StatelessWidget{const ActivityTile({super.key,required this.a});final Activity a;@override Widget build(BuildContext c)=>Card(color:const Color(0xff242725),child:ListTile(onTap:()=>record(c,a),leading:Icon({'Walk':Icons.directions_walk,'Run':Icons.directions_run,'Strength':Icons.fitness_center}[a.kind]??Icons.bolt,color:Theme.of(c).colorScheme.primary),title:Text(a.name,style:const TextStyle(fontWeight:FontWeight.w600)),subtitle:Text('${DateFormat.MMMd().format(a.date)} · ${a.minutes} min${a.steps>0?' · ${a.steps} steps':''}'),trailing:Text('${a.calories.round()} kcal',style:const TextStyle(fontSize:12,color:Colors.white70))));}
 class Profile extends StatelessWidget{const Profile({super.key});@override Widget build(BuildContext c){final s=c.watch<FitnessStore>();return ListView(padding:const EdgeInsets.all(20),children:[const CircleAvatar(radius:42,child:Icon(Icons.person,size:44)),const SizedBox(height:10),Text(s.name,textAlign:TextAlign.center,style:Theme.of(c).textTheme.headlineSmall),const SizedBox(height:25),Card(child:ListTile(leading:const Icon(Icons.flag_outlined),title:const Text('Daily step goal'),subtitle:Text('${s.stepGoal} steps'),onTap:()=>editProfile(c))),Card(child:const ListTile(leading:Icon(Icons.emoji_events_outlined),title:Text('Achievements'),subtitle:Text('First session · 3-day movement streak'))),Card(child:const ListTile(leading:Icon(Icons.favorite_outline),title:Text('Wellness note'),subtitle:Text('Manual activity tracking only—no wearable data collected.'))),const SizedBox(height:18),OutlinedButton.icon(onPressed:s.demo,icon:const Icon(Icons.auto_awesome),label:const Text('Load portfolio demo data'))]);}}
 class Demo extends StatelessWidget{const Demo({super.key,required this.onLoad});final Future<void> Function() onLoad;@override Widget build(BuildContext c)=>Padding(padding:const EdgeInsets.all(28),child:Column(children:[Icon(Icons.bolt_outlined,size:46,color:Theme.of(c).colorScheme.primary),const Text('Your movement story starts here.'),TextButton(onPressed:onLoad,child:const Text('Load demo activity'))]));}
