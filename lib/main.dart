@@ -67,5 +67,102 @@ class ActivityLog extends StatelessWidget {
 class ActivityTile extends StatelessWidget{const ActivityTile({super.key,required this.a});final Activity a;@override Widget build(BuildContext c)=>Card(color:const Color(0xff242725),child:ListTile(onTap:()=>record(c,a),leading:Icon({'Walk':Icons.directions_walk,'Run':Icons.directions_run,'Strength':Icons.fitness_center}[a.kind]??Icons.bolt,color:Theme.of(c).colorScheme.primary),title:Text(a.name,style:const TextStyle(fontWeight:FontWeight.w600)),subtitle:Text('${DateFormat.MMMd().format(a.date)} · ${a.minutes} min${a.steps>0?' · ${a.steps} steps':''}'),trailing:Text('${a.calories.round()} kcal',style:const TextStyle(fontSize:12,color:Colors.white70))));}
 class Profile extends StatelessWidget{const Profile({super.key});@override Widget build(BuildContext c){final s=c.watch<FitnessStore>();return ListView(padding:const EdgeInsets.all(20),children:[const CircleAvatar(radius:42,child:Icon(Icons.person,size:44)),const SizedBox(height:10),Text(s.name,textAlign:TextAlign.center,style:Theme.of(c).textTheme.headlineSmall),const SizedBox(height:25),Card(child:ListTile(leading:const Icon(Icons.flag_outlined),title:const Text('Daily step goal'),subtitle:Text('${s.stepGoal} steps'),onTap:()=>editProfile(c))),Card(child:const ListTile(leading:Icon(Icons.emoji_events_outlined),title:Text('Achievements'),subtitle:Text('First session · 3-day movement streak'))),Card(child:const ListTile(leading:Icon(Icons.favorite_outline),title:Text('Wellness note'),subtitle:Text('Manual activity tracking only—no wearable data collected.'))),const SizedBox(height:18),OutlinedButton.icon(onPressed:s.demo,icon:const Icon(Icons.auto_awesome),label:const Text('Load portfolio demo data'))]);}}
 class Demo extends StatelessWidget{const Demo({super.key,required this.onLoad});final Future<void> Function() onLoad;@override Widget build(BuildContext c)=>Padding(padding:const EdgeInsets.all(28),child:Column(children:[Icon(Icons.bolt_outlined,size:46,color:Theme.of(c).colorScheme.primary),const Text('Your movement story starts here.'),TextButton(onPressed:onLoad,child:const Text('Load demo activity'))]));}
-void record(BuildContext c,Activity? old,{String? kind}){final form=GlobalKey<FormState>();final name=TextEditingController(text:old?.name);final mins=TextEditingController(text:old?.minutes.toString()??'30');final steps=TextEditingController(text:old?.steps.toString()??'0');var type=kind??old?.kind??'Walk';showModalBottomSheet(context:c,isScrollControlled:true,builder:(x)=>Padding(padding:EdgeInsets.fromLTRB(20,20,20,20+MediaQuery.of(x).viewInsets.bottom),child:StatefulBuilder(builder:(x,set)=>Form(key:form,child:Wrap(children:[Text(old==null?'Record activity':'Edit activity',style:Theme.of(x).textTheme.titleLarge),TextFormField(controller:name,decoration:const InputDecoration(labelText:'Session name'),validator:(v)=>v==null||v.isEmpty?'Enter a name':null),DropdownButtonFormField(value:type,items:['Walk','Run','Strength','Custom'].map((e)=>DropdownMenuItem(value:e,child:Text(e))).toList(),onChanged:(v)=>set(()=>type=v!)),TextFormField(controller:mins,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Duration (minutes)'),validator:(v)=>int.tryParse(v??'')==null?'Enter minutes':null),TextFormField(controller:steps,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Manually entered steps'),validator:(v)=>int.tryParse(v??'')==null?'Enter steps':null),Row(children:[if(old!=null)TextButton(onPressed:()async{await c.read<FitnessStore>().delete(old);if(x.mounted)Navigator.pop(x);},child:const Text('Delete',style:TextStyle(color:Colors.red))),const Spacer(),FilledButton(onPressed:()async{if(!form.currentState!.validate())return;await c.read<FitnessStore>().upsert(Activity(id:old?.id??DateTime.now().microsecondsSinceEpoch.toString(),name:name.text,kind:type,minutes:int.parse(mins.text),steps:int.parse(steps.text),date:old?.date??DateTime.now()));if(x.mounted)Navigator.pop(x);},child:const Text('Save'))])]))));}
+void record(BuildContext c, Activity? old, {String? kind}) {
+  final form = GlobalKey<FormState>();
+  final name = TextEditingController(text: old?.name);
+  final mins = TextEditingController(text: old?.minutes.toString() ?? '30');
+  final steps = TextEditingController(text: old?.steps.toString() ?? '0');
+  var type = kind ?? old?.kind ?? 'Walk';
+  showModalBottomSheet(
+    context: c,
+    isScrollControlled: true,
+    builder: (x) => Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.of(x).viewInsets.bottom,
+      ),
+      child: StatefulBuilder(
+        builder: (x, set) => Form(
+          key: form,
+          child: Wrap(
+            children: [
+              Text(
+                old == null ? 'Record activity' : 'Edit activity',
+                style: Theme.of(x).textTheme.titleLarge,
+              ),
+              TextFormField(
+                controller: name,
+                decoration: const InputDecoration(labelText: 'Session name'),
+                validator: (v) =>
+                    v == null || v.isEmpty ? 'Enter a name' : null,
+              ),
+              DropdownButtonFormField<String>(
+                value: type,
+                items: ['Walk', 'Run', 'Strength', 'Custom']
+                    .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                    .toList(),
+                onChanged: (v) => set(() => type = v!),
+              ),
+              TextFormField(
+                controller: mins,
+                keyboardType: TextInputType.number,
+                decoration:
+                    const InputDecoration(labelText: 'Duration (minutes)'),
+                validator: (v) =>
+                    int.tryParse(v ?? '') == null ? 'Enter minutes' : null,
+              ),
+              TextFormField(
+                controller: steps,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Manually entered steps',
+                ),
+                validator: (v) =>
+                    int.tryParse(v ?? '') == null ? 'Enter steps' : null,
+              ),
+              Row(
+                children: [
+                  if (old != null)
+                    TextButton(
+                      onPressed: () async {
+                        await c.read<FitnessStore>().delete(old);
+                        if (x.mounted) Navigator.pop(x);
+                      },
+                      child: const Text(
+                        'Delete',
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  const Spacer(),
+                  FilledButton(
+                    onPressed: () async {
+                      if (!form.currentState!.validate()) return;
+                      await c.read<FitnessStore>().upsert(
+                        Activity(
+                          id: old?.id ??
+                              DateTime.now()
+                                  .microsecondsSinceEpoch
+                                  .toString(),
+                          name: name.text,
+                          kind: type,
+                          minutes: int.parse(mins.text),
+                          steps: int.parse(steps.text),
+                          date: old?.date ?? DateTime.now(),
+                        ),
+                      );
+                      if (x.mounted) Navigator.pop(x);
+                    },
+                    child: const Text('Save'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 void editProfile(BuildContext c){final s=c.read<FitnessStore>();final name=TextEditingController(text:s.name);final goal=TextEditingController(text:'${s.stepGoal}');showDialog(context:c,builder:(x)=>AlertDialog(title:const Text('Fitness settings'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Name')),TextField(controller:goal,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Daily step goal'))]),actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('Cancel')),FilledButton(onPressed:()async{s.name=name.text.trim().isEmpty?s.name:name.text.trim();s.stepGoal=int.tryParse(goal.text)??s.stepGoal;await s.save();if(x.mounted)Navigator.pop(x);},child:const Text('Save'))]));}
